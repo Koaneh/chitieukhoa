@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6366f1" />
+  <title>CashFlow Cá Nhân</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a class="logo" href="#overview" aria-label="Về tổng quan">
+        <span class="logo-icon">💸</span>
+        <span>
+          <span class="logo-text">Chi Tiêu Của Khoa</span>
+          <span class="logo-sub">Dòng tiền cá nhân · LocalStorage</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <button class="btn-icon" id="btnExportCSV" title="Xuất CSV"><span>📥</span><span class="btn-text">CSV</span></button>
+        <button class="btn-icon" id="btnOpenSettings" title="Cài đặt"><span>⚙️</span><span class="btn-text">Cài đặt</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero section" id="overview">
+      <div class="hero-top">
+        <div>
+          <p class="eyebrow">Tổng quan dòng tiền</p>
+          <h1 id="statusTitle">Đang tải dữ liệu...</h1>
+          <p id="statusSubtitle">Không cần thu nhập cố định. Có tiền lúc nào thì ghi lúc đó.</p>
+        </div>
+        <div class="status-pill" id="statusPill">—</div>
+      </div>
+
+      <div class="cash-summary">
+        <article class="cash-card income-card">
+          <span>Tiền vào tháng này</span>
+          <strong id="kpiMonthIncome">0 ₫</strong>
+        </article>
+        <article class="cash-card expense-card">
+          <span>Tiền ra tháng này</span>
+          <strong id="kpiMonthExpense">0 ₫</strong>
+        </article>
+        <article class="cash-card balance-card">
+          <span>Số dư ước tính</span>
+          <strong id="kpiCashBalance">0 ₫</strong>
+        </article>
+      </div>
+
+      <div class="kpi-grid kpi-grid-main">
+        <article class="kpi-card kpi-today">
+          <div class="kpi-icon">📅</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Hôm nay đã tiêu</div>
+            <div class="kpi-value" id="kpiToday">0 ₫</div>
+          </div>
+        </article>
+        <article class="kpi-card kpi-daily">
+          <div class="kpi-icon">🧭</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Hôm nay nên tiêu tối đa</div>
+            <div class="kpi-value" id="kpiDailyLimit">—</div>
+          </div>
+        </article>
+        <article class="kpi-card kpi-month">
+          <div class="kpi-icon">📆</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Đã dùng ngân sách</div>
+            <div class="kpi-value" id="kpiMonth">0 ₫</div>
+          </div>
+        </article>
+        <article class="kpi-card kpi-remain">
+          <div class="kpi-icon">💚</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Còn lại theo ngân sách</div>
+            <div class="kpi-value" id="kpiRemain">—</div>
+          </div>
+        </article>
+      </div>
+
+      <div class="budget-progress-wrap" id="budgetProgressWrap">
+        <div class="budget-progress-header">
+          <span>Đã dùng <strong id="budgetPercent">—</strong> ngân sách</span>
+          <span id="budgetProgressLabel">Chưa đặt ngân sách</span>
+        </div>
+        <div class="budget-progress-bar"><div class="budget-progress-fill" id="budgetProgressFill"></div></div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini-card">
+          <span class="mini-label">Chi cố định</span>
+          <strong id="kpiFixed">0 ₫</strong>
+        </div>
+        <div class="mini-card">
+          <span class="mini-label">Chi linh hoạt</span>
+          <strong id="kpiFlexible">0 ₫</strong>
+        </div>
+        <div class="mini-card">
+          <span class="mini-label">Mục tiêu tiết kiệm</span>
+          <strong id="kpiSavingTarget">—</strong>
+        </div>
+        <div class="mini-card">
+          <span class="mini-label">Còn có thể tiêu</span>
+          <strong id="kpiSpendable">—</strong>
+        </div>
+      </div>
+
+      <div id="alertArea"></div>
+      <div class="suggestion-box" id="suggestionBox"></div>
+    </section>
+
+    <section class="section quick-section" id="quick">
+      <div class="section-head">
+        <h2 class="section-title">⚡ Ghi nhanh</h2>
+        <div class="section-actions">
+          <button class="btn-light" id="btnFocusAmount">Nhập chi</button>
+          <button class="btn-light green" id="btnFocusIncome">Nhập tiền vào</button>
+        </div>
+      </div>
+
+      <div class="quick-presets" id="presetContainer"></div>
+
+      <div class="repeat-last" id="repeatLastArea" hidden>
+        <button class="btn-repeat" id="btnRepeatLast">🔁 Thêm lại: <span id="repeatLastLabel"></span></button>
+      </div>
+
+      <div class="form-grid-two">
+        <form class="input-card" id="expenseForm">
+          <div class="form-title-row">
+            <h3>Ghi khoản chi</h3>
+            <span class="form-tag expense">Tiền ra</span>
+          </div>
+          <div class="input-row">
+            <div class="input-group input-amount">
+              <label>Số tiền <span class="hint">25k, 25.000, 3tr</span></label>
+              <input type="text" id="inputAmount" placeholder="Ví dụ: 35k" autocomplete="off" inputmode="decimal" enterkeyhint="done" />
+            </div>
+            <div class="input-group">
+              <label>Danh mục</label>
+              <select id="inputCategory"></select>
+            </div>
+            <div class="input-group">
+              <label>Ngày</label>
+              <input type="date" id="inputDate" />
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="input-group input-note">
+              <label>Ghi chú <span class="hint">không bắt buộc</span></label>
+              <input type="text" id="inputNote" placeholder="Ăn tối, gửi xe, mua đồ..." autocomplete="off" enterkeyhint="done" />
+            </div>
+            <div class="input-group small-group">
+              <label>Loại chi</label>
+              <select id="inputType">
+                <option value="flexible">Linh hoạt</option>
+                <option value="fixed">Cố định</option>
+              </select>
+            </div>
+            <div class="input-group small-group">
+              <label>Cảm giác</label>
+              <select id="inputMood">
+                <option value="necessary">Cần thiết</option>
+                <option value="normal" selected>Bình thường</option>
+                <option value="waste">Hơi phí</option>
+                <option value="regret">Hối hận</option>
+              </select>
+            </div>
+            <button class="btn-save" type="submit">Lưu chi tiêu</button>
+          </div>
+        </form>
+
+        <form class="input-card income-input-card" id="incomeForm">
+          <div class="form-title-row">
+            <h3>Ghi tiền vào</h3>
+            <span class="form-tag income">Tiền vào</span>
+          </div>
+          <div class="input-row">
+            <div class="input-group input-amount">
+              <label>Số tiền nhận được</label>
+              <input type="text" id="incomeAmount" placeholder="Ví dụ: 500k, 1.2tr" autocomplete="off" inputmode="decimal" />
+            </div>
+            <div class="input-group">
+              <label>Nguồn tiền</label>
+              <select id="incomeSource"></select>
+            </div>
+            <div class="input-group">
+              <label>Ngày nhận</label>
+              <input type="date" id="incomeDate" />
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="input-group input-note">
+              <label>Ghi chú</label>
+              <input type="text" id="incomeNote" placeholder="Lương part-time, phụ cấp, được chuyển khoản..." autocomplete="off" />
+            </div>
+            <button class="btn-save btn-income" type="submit">Lưu tiền vào</button>
+          </div>
+          <p class="form-help">Thu nhập không cố định thì cứ nhận lúc nào ghi lúc đó. Dashboard sẽ tự tính tiền vào, tiền ra và số dư.</p>
+        </form>
+      </div>
+    </section>
+
+    <section class="section tx-section" id="transactions">
+      <div class="section-head">
+        <h2 class="section-title">📋 Giao dịch</h2>
+        <span class="tx-count" id="txCount">0 giao dịch</span>
+      </div>
+
+      <div class="quick-filter" id="quickFilter">
+        <button class="range-btn active" data-range="month">Tháng này</button>
+        <button class="range-btn" data-range="today">Hôm nay</button>
+        <button class="range-btn" data-range="week">7 ngày</button>
+        <button class="range-btn" data-range="all">Tất cả</button>
+      </div>
+
+      <div class="filters">
+        <div class="filter-group">
+          <label>Tháng</label>
+          <input type="month" id="filterMonth" />
+        </div>
+        <div class="filter-group">
+          <label>Dòng tiền</label>
+          <select id="filterFlow">
+            <option value="">Tất cả</option>
+            <option value="expense">Tiền ra</option>
+            <option value="income">Tiền vào</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Danh mục / nguồn</label>
+          <select id="filterCat"><option value="">Tất cả</option></select>
+        </div>
+        <div class="filter-group">
+          <label>Loại chi</label>
+          <select id="filterType">
+            <option value="">Tất cả</option>
+            <option value="fixed">Cố định</option>
+            <option value="flexible">Linh hoạt</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tx-list" id="txList">
+        <div class="tx-empty">Chưa có giao dịch nào. Hãy thêm khoản chi hoặc tiền vào đầu tiên!</div>
+      </div>
+    </section>
+
+    <section class="section insights-section" id="insights">
+      <h2 class="section-title">🧠 Nhận xét dòng tiền</h2>
+      <div class="insights-list" id="insightsList"></div>
+    </section>
+
+    <section class="section extra-section" id="extraStats">
+      <h2 class="section-title">🏆 Điểm đáng chú ý</h2>
+      <div class="extra-grid">
+        <div class="panel">
+          <h3>Top khoản chi lớn nhất</h3>
+          <div id="topExpenses" class="rank-list"></div>
+        </div>
+        <div class="panel">
+          <h3>Top tiền vào</h3>
+          <div id="topIncomes" class="rank-list"></div>
+        </div>
+        <div class="panel">
+          <h3>Ngày tiêu nhiều nhất</h3>
+          <div id="biggestDay" class="big-stat">—</div>
+        </div>
+        <div class="panel">
+          <h3>Cảm giác chi tiêu</h3>
+          <div id="moodStats" class="mood-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section charts-section" id="charts">
+      <h2 class="section-title">📈 Biểu đồ</h2>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">Cơ cấu chi tiêu</div>
+          <div class="chart-wrap"><canvas id="chartPie"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Tiền vào / tiền ra theo ngày</div>
+          <div class="chart-wrap"><canvas id="chartBar"></canvas></div>
+        </div>
+        <div class="chart-card chart-compare">
+          <div class="chart-title">So sánh chi tiêu 2 tháng gần nhất</div>
+          <div class="chart-wrap"><canvas id="chartCompare"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section settings-section" id="settings">
+      <h2 class="section-title">⚙️ Cài đặt cá nhân</h2>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h3>Kế hoạch tiền</h3>
+          <div class="budget-input-wrap">
+            <label>Ngân sách chi tiêu tháng</label>
+            <div class="budget-input-inner">
+              <input type="text" id="inputBudget" placeholder="Ví dụ: 3tr" inputmode="decimal" />
+              <button id="btnSetBudget">Lưu</button>
+            </div>
+          </div>
+          <div class="budget-input-wrap">
+            <label>Số dư đầu tháng / tiền có sẵn</label>
+            <div class="budget-input-inner">
+              <input type="text" id="inputOpeningBalance" placeholder="Ví dụ: 1tr, 500k" inputmode="decimal" />
+              <button id="btnSetOpeningBalance">Lưu</button>
+            </div>
+            <p class="small-muted">Dùng khi đầu tháng bạn đã có sẵn tiền. Các khoản nhận thêm trong tháng hãy ghi ở mục “Tiền vào”.</p>
+          </div>
+          <div class="budget-input-wrap">
+            <label>Mục tiêu tiết kiệm tháng</label>
+            <div class="budget-input-inner">
+              <input type="text" id="inputSavingTarget" placeholder="Ví dụ: 1tr" inputmode="decimal" />
+              <button id="btnSetSavingTarget">Lưu</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Nút nhập nhanh của tôi</h3>
+          <div class="custom-preset-form">
+            <input id="customPresetLabel" placeholder="Tên nút, ví dụ Cơm 30k" />
+            <input id="customPresetAmount" placeholder="Số tiền" inputmode="decimal" />
+            <select id="customPresetCat"></select>
+            <input id="customPresetNote" placeholder="Ghi chú" />
+            <button id="btnAddCustomPreset">Thêm nút</button>
+          </div>
+          <div id="customPresetList" class="custom-preset-list"></div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Dữ liệu</h3>
+          <p>Dữ liệu chỉ lưu trên trình duyệt hiện tại bằng LocalStorage. Khi đổi máy/trình duyệt, dữ liệu sẽ không tự đồng bộ.</p>
+          <div class="settings-actions">
+            <button class="btn-light" id="btnBackupJSON">Tải backup JSON</button>
+            <label class="btn-light file-label">Nhập backup <input type="file" id="inputImportJSON" accept="application/json" hidden /></label>
+            <button class="btn-danger-solid" id="btnClearAll">Xóa toàn bộ</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" id="fabAdd" aria-label="Ghi nhanh">+ Ghi nhanh</button>
+
+  <nav class="mobile-tabbar" aria-label="Điều hướng nhanh">
+    <a href="#overview">🏠<span>Home</span></a>
+    <a href="#quick">⚡<span>Ghi</span></a>
+    <a href="#transactions">📋<span>Giao dịch</span></a>
+    <a href="#charts">📈<span>Thống kê</span></a>
+    <a href="#settings">⚙️<span>Cài đặt</span></a>
+  </nav>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+  <section class="bottom-sheet" id="quickSheet" aria-label="Ghi nhanh" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>Ghi nhanh</h2>
+      <button class="sheet-close" data-close-sheet>✕</button>
+    </div>
+    <form id="sheetForm" class="sheet-form">
+      <div class="segmented" role="tablist" aria-label="Chọn loại giao dịch">
+        <button type="button" class="seg-btn active" data-sheet-kind="expense">Tiền ra</button>
+        <button type="button" class="seg-btn" data-sheet-kind="income">Tiền vào</button>
+      </div>
+      <input type="text" id="sheetAmount" placeholder="Số tiền, ví dụ 30k" inputmode="decimal" autocomplete="off" />
+      <select id="sheetCategory"></select>
+      <input type="date" id="sheetDate" />
+      <input type="text" id="sheetNote" placeholder="Ghi chú nhanh" autocomplete="off" />
+      <div class="sheet-two sheet-expense-extra">
+        <select id="sheetType">
+          <option value="flexible">Linh hoạt</option>
+          <option value="fixed">Cố định</option>
+        </select>
+        <select id="sheetMood">
+          <option value="necessary">Cần thiết</option>
+          <option value="normal" selected>Bình thường</option>
+          <option value="waste">Hơi phí</option>
+          <option value="regret">Hối hận</option>
+        </select>
+      </div>
+      <button class="btn-save sheet-save" type="submit">Lưu ngay</button>
+    </form>
+  </section>
+
+  <section class="bottom-sheet" id="editSheet" aria-label="Sửa giao dịch" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>Sửa giao dịch</h2>
+      <button class="sheet-close" data-close-sheet>✕</button>
+    </div>
+    <form id="editForm" class="sheet-form">
+      <input type="hidden" id="editId" />
+      <div class="segmented" role="tablist" aria-label="Loại giao dịch">
+        <button type="button" class="seg-btn active" data-edit-kind="expense">Tiền ra</button>
+        <button type="button" class="seg-btn" data-edit-kind="income">Tiền vào</button>
+      </div>
+      <input type="text" id="editAmount" placeholder="Số tiền" inputmode="decimal" />
+      <select id="editCategory"></select>
+      <input type="date" id="editDate" />
+      <input type="text" id="editNote" placeholder="Ghi chú" />
+      <div class="sheet-two edit-expense-extra">
+        <select id="editType">
+          <option value="flexible">Linh hoạt</option>
+          <option value="fixed">Cố định</option>
+        </select>
+        <select id="editMood">
+          <option value="necessary">Cần thiết</option>
+          <option value="normal">Bình thường</option>
+          <option value="waste">Hơi phí</option>
+          <option value="regret">Hối hận</option>
+        </select>
+      </div>
+      <button class="btn-save sheet-save" type="submit">Lưu thay đổi</button>
+    </form>
+  </section>
+
+  <div class="toast" id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
